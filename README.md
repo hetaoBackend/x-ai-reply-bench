@@ -119,3 +119,9 @@ On the development set, 30 repeated author-grouped resamples gave F1 **0.984 ± 
 这个数据集包含 @Ronny_MiniMax 在 2026 年 7 月 10 日至 12 月 30 日（北京时间）发布的 168 条原创帖子下的 4,254 条回复，来自 2,228 个账号。三个大模型分别盲标，至少两票一致才作为最终标签：真人 3,840 条、AI 216 条、不确定 172 条、三方各不相同 26 条。整个过程没有人工标注。数据按作者划分为开发集（`train`，3,214 条）和测试集（1,040 条），同一个作者不会同时出现在两边。
 
 仓库只提供帖子 ID、用户 ID、标签和数据划分，使用时需要自己通过 X API 拉取内容。检测器参考了翁家翌的启发式学习方法。在锁定的测试集上，检测器的精确率为 100%，召回率为 89.1%，F1 为 0.942。这些分数衡量的是检测器与大模型共识标签的一致程度。
+
+## Browser extension
+
+`extension/` is a Chrome (Manifest V3) extension that runs the same detector live on X reply threads and tags each reply as AI / 可疑 / Human. It reads only data X's web app already loads; nothing leaves the browser. Install: `chrome://extensions` → Developer mode → Load unpacked → select `extension/`. The JS port matches the Python detector on all 8,508 eval rows.
+
+![Extension demo (mock thread, synthetic data)](docs/extension-demo.png)
