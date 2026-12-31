@@ -13,10 +13,12 @@
 (function (root) {
   "use strict";
 
-  // Python \w (str patterns) = alphanumeric or underscore, Unicode-aware. JS \w is ASCII-only,
-  // so spell it out. Python \s == JS \s for practical purposes.
-  var W = "[\\p{Alphabetic}\\p{M}\\p{Nd}\\p{Nl}\\p{No}_]";
-  var NW = "[^\\p{Alphabetic}\\p{M}\\p{Nd}\\p{Nl}\\p{No}_]";
+  // Python \w (str patterns) = Unicode alphanumeric or underscore ([\p{L}\p{N}_], excludes \p{M}).
+  // Python \s == str.isspace() (includes U+001C..U+001F, U+0085; excludes JS-only U+FEFF).
+  var W = "[\\p{L}\\p{N}_]";
+  var NW = "[^\\p{L}\\p{N}_]";
+  var S = "[\\t\\n\\v\\f\\r\\u001c-\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]";
+  var NS = "[^\\t\\n\\v\\f\\r\\u001c-\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]";
   // Python \b: boundary between a \w and a non-\w char (or string edge).
   var BS = "(?:(?<!WW)(?=WW)|(?<=WW)(?!WW))".replace(/WW/g, W);
   var BE = BS;
@@ -26,7 +28,9 @@
       .replace(/\\b/g, BS)
       .replace(/\\B/g, "(?:(?<=WW)(?=WW)|(?<!WW)(?!WW))".replace(/WW/g, W))
       .replace(/\\w/g, W)
-      .replace(/\\W/g, NW);
+      .replace(/\\W/g, NW)
+      .replace(/\\s/g, S)
+      .replace(/\\S/g, NS);
     return new RegExp(s, (flags === undefined ? "iu" : flags + "u"));
   }
 
@@ -48,7 +52,7 @@
   var CJK = py("[\\u4e00-\\u9fff\\u3040-\\u30ff\\uac00-\\ud7af]", "");
 
   var RE_LEAD_MENTIONS = py("^(\\s*@\\w+)+", "");
-  var RE_URL_OR_MENTION = py("https?://\\S+|@\\w+", "");
+  var RE_URL_OR_MENTION = py("https?://\\S+|@\\w+", "g");
   var RE_LONG_WORDS = py("[a-z]{5,}", "g");
   var RE_LATIN_LETTERS = py("[A-Za-z]", "g");
   var RE_LATIN_WORDS = py("[A-Za-z]+", "g");
@@ -56,8 +60,8 @@
 
   function count(re, s) { var m = s.match(re); return m ? m.length : 0; }
 
-  // Python str.strip(): whitespace = chars where str.isspace() is true (includes U+001C..U+001F, U+0085).
-  var PY_WS = "[\\s\\u001c-\\u001f\\u0085]";
+  // Python str.strip(): whitespace = chars where str.isspace() is true.
+  var PY_WS = S;
   var RE_STRIP = new RegExp("^" + PY_WS + "+|" + PY_WS + "+$", "g");
   function strip(s) { return (s || "").replace(RE_STRIP, ""); }
 

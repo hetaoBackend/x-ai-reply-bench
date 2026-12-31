@@ -11,6 +11,27 @@
   window.__xaiReplyHookInstalled = true;
   var TAG = "x-ai-reply-detector";
 
+  var HTML_ENTITIES = {
+    "&amp;": "&",
+    "&lt;": "<",
+    "&gt;": ">",
+    "&quot;": '"',
+    "&apos;": "'",
+    "&nbsp;": "\u00a0",
+  };
+
+  function unescapeHtml(s) {
+    if (typeof s !== "string" || s.indexOf("&") === -1) return s;
+    return s.replace(/&(?:amp|lt|gt|quot|apos|nbsp|#(\d+)|#[xX]([0-9a-fA-F]+));/g, function (m, dec, hex) {
+      if (dec !== undefined || hex !== undefined) {
+        var cp = parseInt(dec !== undefined ? dec : hex, dec !== undefined ? 10 : 16);
+        if (!isFinite(cp) || cp < 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) return m;
+        return String.fromCodePoint(cp);
+      }
+      return HTML_ENTITIES[m] || m;
+    });
+  }
+
   function unwrap(res) {
     var seen = 0;
     while (res && typeof res === "object" && seen++ < 4) {
@@ -38,7 +59,7 @@
     var num = function (a, b) { return typeof a === "number" ? a : (typeof b === "number" ? b : null); };
     return {
       screen_name: String(screen).toLowerCase(),
-      description: typeof bio === "string" ? bio : null,
+      description: typeof bio === "string" ? unescapeHtml(bio) : null,
       followers: num(lg.followers_count, u.followers_count),
       following: num(lg.friends_count, u.friends_count),
       tweet_count: num(lg.statuses_count, u.statuses_count),
@@ -67,7 +88,7 @@
     if (text == null && !lg.created_at) return null;
     return {
       id: String(t.rest_id),
-      text: text,
+      text: typeof text === "string" ? unescapeHtml(text) : text,
       created_at: lg.created_at || null,
       conversation_id: lg.conversation_id_str || null,
       in_reply_to: lg.in_reply_to_status_id_str || null,
